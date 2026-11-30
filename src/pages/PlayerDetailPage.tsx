@@ -17,6 +17,7 @@ import { ObjectiveCard } from '../components/player/ObjectiveCard';
 import { GroupComparisonCard } from '../components/player/GroupComparisonCard';
 import { KillerSummaryCard } from '../components/player/KillerSummaryCard';
 import { MatchSummaryCard } from '../components/player/MatchSummaryCard';
+import { ProgressionCard } from '../components/intelligence/ProgressionCard';
 
 function calcAge(dob: string, ref = new Date()): number | null {
   const d = new Date(dob);
@@ -236,6 +237,8 @@ export const PlayerDetailPage: React.FC = () => {
             </ResponsiveContainer>
           </Card>
         )}
+
+        <ProgressionCard sessions={sessions} settings={settings} />
 
         <KillerSummaryCard tests={playerKiller}
           onNew={canTest ? () => navigate('/killer/new', { state: { profileId: profile.id } }) : undefined} />

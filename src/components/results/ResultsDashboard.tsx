@@ -2,6 +2,7 @@ import { radarStrokes, radarValuesFor, strokeLabel, familiesWithSpecials, isBase
 import { FamilyCharts } from '../report/ReportBlocks';
 import { SessionOutcome } from './SessionOutcome';
 import { GameSimCard } from './GameSimCard';
+import { GtAnalysisPanel } from '../intelligence/GtAnalysis';
 import { MODULE_LABELS, CATEGORY_TARGETS } from '../../lib/protocol';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -24,7 +25,7 @@ interface Props {
 
 export const ResultsDashboard: React.FC<Props> = ({ session, settings, compareSession }) => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'stats' | 'radar' | 'series' | 'precision' | 'serve'>('stats');
+  const [activeTab, setActiveTab] = useState<'stats' | 'gt' | 'radar' | 'series' | 'precision' | 'serve'>('stats');
 
   const results: SessionResults = computeSessionResults(session, settings);
   const baseTested = results.stats.some(s => isBaseStroke(s.stroke) && s.scores.length > 0);
@@ -49,6 +50,7 @@ export const ResultsDashboard: React.FC<Props> = ({ session, settings, compareSe
 
   const tabs = [
     { id: 'stats', label: 'Stats' },
+    { id: 'gt', label: 'Analisi GT' },
     { id: 'radar', label: 'Radar' },
     { id: 'series', label: 'FH/BH' },
     { id: 'precision', label: 'Precision' },
@@ -136,6 +138,8 @@ export const ResultsDashboard: React.FC<Props> = ({ session, settings, compareSe
           />
         </Card>
       )}
+
+      {activeTab === 'gt' && <GtAnalysisPanel session={session} settings={settings} />}
 
       {activeTab === 'radar' && baseTested && (
         <Card

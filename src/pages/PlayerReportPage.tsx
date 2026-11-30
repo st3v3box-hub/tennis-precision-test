@@ -16,6 +16,7 @@ import { ObjectiveCard } from '../components/player/ObjectiveCard';
 import { GroupComparisonCard } from '../components/player/GroupComparisonCard';
 import { KillerSummaryCard } from '../components/player/KillerSummaryCard';
 import { Card } from '../components/ui/Card';
+import { ProgressionCard } from '../components/intelligence/ProgressionCard';
 
 function calcAge(dob: string): number | null {
   const d = new Date(dob);
@@ -209,6 +210,8 @@ export const PlayerReportPage: React.FC = () => {
                 )}</Fit>
               </Card>
             )}
+
+            <ProgressionCard sessions={sessions} settings={settings} print />
 
             <Card title={`Ultimo test · ${latest.s.date}`} subtitle="Serie per serie: palle nel bersaglio su 10, in verde pieno le serie perfette">
               <SeriesBars session={latest.s} />

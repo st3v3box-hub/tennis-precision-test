@@ -449,11 +449,23 @@ export const InstructionsPage: React.FC = () => {
               Soglie attuali: {CATEGORY_OPTIONS.map(o => `${o.label} ${settings.matchGameThresholds[o.value]}/10`).join(' · ')}. Il punteggio si vede in diretta durante il test e nei risultati, con il parziale dopo ogni modulo.
             </p>
           </div>
+          <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-3 space-y-2">
+            <p className="font-bold text-ink">Analisi GT</p>
+            <p>Nella scheda <em>Analisi GT</em> dei risultati, per ogni modulo, sei indicatori calcolati sulla sequenza delle serie. Accanto a ogni valore c'è la variazione rispetto all'ultimo test confrontabile (stesso colpo, direzione, zone e categoria).</p>
+            <Term name="Precisione">Palle nel bersaglio sul totale, con il margine d'errore. È la precisione reale, diversa dalla % ideale.</Term>
+            <Term name="Costanza">Da 0 a 100: quanto le serie si somigliano. 100 = tutte uguali.</Term>
+            <Term name="Picco">La miglior media su 5 serie di fila.</Term>
+            <Term name="Gap">Distanza tra media e picco: alta vuol dire che sa rendere di più, ma solo a tratti.</Term>
+            <Term name="Recupero">Quante serie negative (5 o meno) sono seguite da una serie da 7 in su.</Term>
+            <Term name="Stabilità">Quota di serie alla soglia della categoria o sopra ({CATEGORY_OPTIONS.map(o => `${o.label} ${settings.matchGameThresholds[o.value]}`).join(' · ')}).</Term>
+            <p>Il grafico <em>Andamento del test</em> mostra ogni serie, la media delle ultime 5, il tratto migliore e quello più basso. I dati dicono quando la precisione cambia, non il perché: le cause le valuta il maestro.</p>
+            <p className="text-xs text-gray-500">Con meno di 10 serie gli indicatori sono segnati come indicativi. Su un test da 200 palle il margine è di circa ± 7 punti: differenze più piccole tra due test sono nel rumore.</p>
+          </div>
           <div className="rounded-xl border border-gray-200 p-3 space-y-1.5">
             <p className="font-bold text-ink">PDF e file</p>
             <ul className="list-disc pl-5 space-y-1">
-              <li><strong>PDF del test</strong> (nei risultati): esito, metriche, serie per serie, radar, zone e note del maestro, da mandare al giocatore o alla famiglia.</li>
-              <li><strong>PDF del giocatore</strong> (nella scheda): l'andamento di tutti i test, l'obiettivo di categoria, Killer.</li>
+              <li><strong>PDF del test</strong> (nei risultati): esito, metriche, serie per serie, radar, Analisi GT, zone e note del maestro, da mandare al giocatore o alla famiglia.</li>
+              <li><strong>PDF del giocatore</strong> (nella scheda): l'andamento di tutti i test, la progressione per colpo, l'obiettivo di categoria, Killer.</li>
               <li><strong>Export CSV</strong>: i dati grezzi del test, per un foglio di calcolo.</li>
             </ul>
             <p className="text-xs text-gray-500">Il PDF si crea con "Crea PDF" → stampa → "Salva come PDF".</p>
@@ -467,6 +479,7 @@ export const InstructionsPage: React.FC = () => {
               Quando è pronto per la categoria successiva: servono {settings.promotionConsecutive} test di fila superati e sopra l'obiettivo della sua categoria
               ({CATEGORY_OPTIONS.map(o => `${o.label} ${pct(settings.promotionTargets[o.value])}%`).join(' · ')}).
             </Term>
+            <Term name="Progressione">Per ogni colpo e direzione, la precisione dei test confrontabili nel tempo, con il margine di ogni test. "In crescita" o "in calo" compare solo da 3 test e quando la tendenza supera il margine d'errore; altrimenti "non ancora dimostrabile".</Term>
             <Term name="Gruppo">L'ultimo test confrontato con i giocatori della stessa categoria.</Term>
             <Term name="Killer e Match">Gli ultimi risultati, i migliori e il bilancio vinti/persi.</Term>
           </div>

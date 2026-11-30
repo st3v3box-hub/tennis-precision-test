@@ -10,6 +10,7 @@ import { Card } from '../components/ui/Card';
 import { BrandLockup } from '../components/brand/BrandLockup';
 import { SeriesBars, RadarPrint, StrokeBarsPrint, StrokeMetricsTable, ZonesPanel, FamilyCharts, REPORT_PRINT_CSS } from '../components/report/ReportBlocks';
 import { familiesWithSpecials, isBaseStroke } from '../lib/formulas';
+import { GtReportSection } from '../components/intelligence/GtAnalysis';
 
 const dateIt = (iso: string) => {
   const d = new Date(iso);
@@ -40,6 +41,7 @@ export const TestReportPage: React.FC = () => {
 
   const [notes, setNotes] = useState<string | null>(null);
   const [includeNotes, setIncludeNotes] = useState(true);
+  const [includeGt, setIncludeGt] = useState(true);
 
   if (!session || !results) {
     return (
@@ -82,6 +84,10 @@ export const TestReportPage: React.FC = () => {
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={includeNotes} onChange={e => setIncludeNotes(e.target.checked)} />
             Includi le note del maestro
+          </label>
+          <label className="flex items-center gap-2 text-sm text-gray-700">
+            <input type="checkbox" checked={includeGt} onChange={e => setIncludeGt(e.target.checked)} />
+            Includi l'Analisi GT (indicatori e andamento)
           </label>
           {includeNotes && (
             <textarea value={notesText} onChange={e => setNotes(e.target.value)} rows={2}
@@ -165,6 +171,12 @@ export const TestReportPage: React.FC = () => {
         {baseTested > 0 && familiesWithSpecials(results.stats).length > 0 && (
           <Card title="Colpi speciali per famiglia" subtitle={previous ? 'Questo test a colori, il precedente in grigio' : 'Media per colpo, su 10'} className="break-inside-avoid">
             <FamilyCharts results={results} compare={previous?.r} size={300} />
+          </Card>
+        )}
+
+        {includeGt && (
+          <Card title="Analisi GT" subtitle="Indicatori Gladiators Training sulla sequenza delle serie">
+            <GtReportSection session={session} settings={settings} />
           </Card>
         )}
 
