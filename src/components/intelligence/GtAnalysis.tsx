@@ -40,7 +40,7 @@ const barColor = (s: number, threshold: number) => (s === 10 ? C.perfect : s <= 
 // ─── Timeline ────────────────────────────────────────────────────────────────
 
 /** Series bars + 5-series moving average + peak and lowest windows + category threshold */
-export const GtTimeline: React.FC<{ ind: ModuleIndicators; width: number; height?: number }> = ({ ind, width, height = 210 }) => {
+export const GtTimeline: React.FC<{ ind: ModuleIndicators; width: number; height?: number; highlight?: number }> = ({ ind, width, height = 210, highlight }) => {
   const data = ind.scores.map((score, i) => ({
     i, n: ind.seriesNo[i], score,
     ma: ind.movingAvg[i] === null ? null : (ind.movingAvg[i] as number) / 10,
@@ -58,6 +58,9 @@ export const GtTimeline: React.FC<{ ind: ModuleIndicators; width: number; height
         <ReferenceArea x1={ind.low.start - 0.45} x2={ind.low.start + WINDOW - 0.55} y1={0} y2={10} fill={C.low} fillOpacity={0.07}
           stroke={C.low} strokeOpacity={0.35} strokeDasharray="3 3"
           label={{ value: `calo ${f0(ind.low.value)}%`, position: 'top', fontSize: 10, fontWeight: 600, fill: C.low }} />
+      )}
+      {highlight !== undefined && (
+        <ReferenceArea x1={highlight - 0.5} x2={highlight + 0.5} y1={0} y2={10} fill="#0ea5e9" fillOpacity={0.18} stroke="#0284c7" strokeOpacity={0.6} />
       )}
       <XAxis dataKey="i" type="number" domain={[-0.5, data.length - 0.5]} ticks={data.map(d => d.i)}
         tickFormatter={(i: number) => String(ind.seriesNo[i] ?? '')} tick={{ fontSize: 9 }} tickLine={false}

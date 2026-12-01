@@ -462,6 +462,11 @@ export const InstructionsPage: React.FC = () => {
             <p>Il grafico <em>Andamento del test</em> mostra ogni serie, la media delle ultime 5, il tratto migliore e quello più basso. I dati dicono quando la precisione cambia, non il perché: le cause le valuta il maestro.</p>
             <p className="text-xs text-gray-500">Con meno di 10 serie gli indicatori sono segnati come indicativi. Su un test da 200 palle il margine è di circa ± 7 punti: differenze più piccole tra due test sono nel rumore.</p>
           </div>
+          <div className="rounded-xl border border-gray-200 p-3 space-y-2">
+            <p className="font-bold text-ink">Replay</p>
+            <p>Dai risultati, <strong>▶ Replay</strong> riproduce il test sul campo visto dall'alto: le palle partono dal giocatore e atterrano serie per serie, con play, pausa, serie precedente e successiva, velocità 1×, 2×, 4×, contatore della precisione e grafico dell'andamento sincronizzato.</p>
+            <p><strong>È una simulazione.</strong> Sono misurati il numero di palle nel bersaglio e, se segnati, gli errori (rete, lungo, largo…): quelle palle finiscono nella zona giusta. Sono simulati l'ordine delle palle nella serie e il punto preciso d'atterraggio; le palle fuori senza errore segnato sono grigie (punto non noto). Più errori segnate, più il Replay è fedele.</p>
+          </div>
           <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-3 space-y-2">
             <p className="font-bold text-ink">Allenamento adattivo</p>
             <p>Dal <em>Report del maestro</em>, per ogni colpo, <strong>Proponi un piano di allenamento</strong>: l'app sceglie l'esercizio, imposta le variabili (serie, colpi, minimo per serie, bersaglio, profondità, ritmo, spostamento, recupero, pressione) e un obiettivo per il prossimo test. Il maestro lo <strong>approva</strong>, lo <strong>modifica</strong> o lo <strong>rifiuta</strong>.</p>

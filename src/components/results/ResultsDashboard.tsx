@@ -92,6 +92,9 @@ export const ResultsDashboard: React.FC<Props> = ({ session, settings, compareSe
             <Button size="sm" variant="secondary" onClick={() => navigate(`/results/${session.id}/coach`)}>
               Report del maestro
             </Button>
+            <Button size="sm" variant="secondary" onClick={() => navigate(`/results/${session.id}/replay`)}>
+              ▶ Replay
+            </Button>
             <Button
               size="sm"
               variant="secondary"
