@@ -77,3 +77,13 @@ describe('name and surname', () => {
     expect(pickedValid({ profileId: 'x', firstName: 'Laura', lastName: '' })).toBe(true);
   });
 });
+
+describe('login email', () => {
+  it('real addresses kept, names mapped to an internal address', async () => {
+    const { emailFor } = await import('../src/lib/auth');
+    expect(emailFor(' Info@GladiatorsTraining.com ')).toBe('info@gladiatorstraining.com');
+    expect(emailFor('Adriano')).toBe('adriano@utenti.gladiatorstraining.com');
+    expect(emailFor('Pier Paolo Rossi')).toBe('pier-paolo-rossi@utenti.gladiatorstraining.com');
+    expect(emailFor('Nicolò')).toBe('nicolo@utenti.gladiatorstraining.com');
+  });
+});

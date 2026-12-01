@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// Tennis Precision Test — Firestore security rules (phase 0).
+// Publish them in the Firebase console (Firestore Database → Rules) ONLY when every account
+// shows "Accesso sicuro attivo" in Impostazioni: from then on data is served only to
+// confirmed users who logged in with username and password.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+    function roleDoc() {
+      return get(/databases/$(database)/documents/roles/$(request.auth.uid)).data;
+    }
+    function confirmed() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
+        && roleDoc().confirmed == true;
+    }
+    function isAdmin() { return confirmed() && roleDoc().role == 'admin'; }
+    function canRead() { return confirmed(); }
+    function canWrite() { return confirmed() && roleDoc().role in ['admin', 'coach']; }
+
+    // Roles: each user may create only their own, unconfirmed; the admin confirms and removes
+    match /roles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.confirmed == false
+        && request.resource.data.role in ['coach', 'viewer'];
+      allow update, delete: if isAdmin();
+    }
+
+    // Account list (names and roles, no passwords): admin only
+    match /accounts/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    // Data
+    match /players/{id}  { allow read: if canRead(); allow write: if canWrite(); }
+    match /sessions/{id} { allow read: if canRead(); allow write: if canWrite(); }
+    match /killer/{id}   { allow read: if canRead(); allow write: if canWrite(); }
+    match /match/{id}    { allow read: if canRead(); allow write: if canWrite(); }
+    match /meta/{id}     { allow read: if canRead(); allow write: if canWrite(); }
+
+    // Anything else: closed
+    match /{document=**} { allow read, write: if false; }
+  }
+}

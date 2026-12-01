@@ -8,7 +8,7 @@ import {
 } from 'firebase/firestore';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: "AIzaSyDBFFsslNIiq1wFDOrq5eKX65fDEg_csok",
   authDomain: "tennis-precision-test.firebaseapp.com",
   projectId: "tennis-precision-test",
@@ -38,6 +38,8 @@ function firestoreSettings(): FirestoreSettings {
 export const db = initializeFirestore(app, firestoreSettings());
 export const auth = getAuth(app);
 
-// Sign in anonymously so Firestore security rules (request.auth != null) are satisfied.
-// The session persists on the device, so this also works when reopening the app offline.
-signInAnonymously(auth).catch(err => console.error('Anonymous auth failed:', err));
+// A user who logged in with username and password keeps that session on the device;
+// otherwise an anonymous session is used (old accounts during the move to Firebase login).
+auth.authStateReady()
+  .then(() => { if (!auth.currentUser) return signInAnonymously(auth); })
+  .catch(err => console.error('Anonymous auth failed:', err));

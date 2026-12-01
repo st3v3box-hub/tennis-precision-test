@@ -9,8 +9,8 @@ import type { AppSettings } from '../types';
 import { useAppData } from '../contexts/AppDataContext';
 import {
   changeCredentials, getCredentials,
-  getAccountsByRole, upsertAccount, removeAccount,
-  ROLE_LABELS,
+  getAccountsByRole, upsertAccount, removeAccount, confirmAccount, listAccounts, isMigratedSession,
+  ROLE_LABELS, MIN_PASSWORD, type ManagedAccount, type AccountStatus,
 } from '../lib/auth';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -51,13 +51,54 @@ const PwdInput: React.FC<{ value: string; onChange: (v: string) => void; placeho
   );
 };
 
+// ── Account status (move to the secure login) ─────────────────────────────────
+
+const STATUS: Record<AccountStatus, { text: string; cls: string }> = {
+  legacy: { text: 'Non ancora entrato col nuovo accesso', cls: 'text-gray-500' },
+  pending: { text: 'Entrato: da confermare', cls: 'text-amber-700 font-semibold' },
+  active: { text: 'Accesso sicuro attivo ✓', cls: 'text-ok-700' },
+};
+
+const StatusBadge: React.FC<{ status: AccountStatus }> = ({ status }) => (
+  <span className={`block text-[11px] ${STATUS[status].cls}`}>{STATUS[status].text}</span>
+);
+
+/** Overview: the rules can be published when every account is active */
+const SecurityCard: React.FC = () => {
+  const [list, setList] = useState<ManagedAccount[] | null>(null);
+  useEffect(() => { listAccounts().then(setList).catch(() => setList([])); }, []);
+  if (!list) return null;
+  const active = list.filter(a => a.status === 'active').length;
+  const done = list.length > 0 && active === list.length;
+  return (
+    <Card title="Accesso sicuro">
+      <p className="text-sm text-gray-700">
+        <strong>{active} su {list.length}</strong> account usano già il nuovo accesso.
+      </p>
+      <p className="text-xs text-gray-500 mt-1">
+        {done
+          ? 'Tutti pronti: si possono attivare le regole di protezione del database.'
+          : 'Ogni utente passa al nuovo accesso da solo, al primo login con le sue credenziali di sempre. Poi lo confermi qui sotto con "Conferma".'}
+      </p>
+      <ul className="mt-2 space-y-1">
+        {list.map(a => (
+          <li key={a.id} className="flex items-baseline justify-between gap-2 text-sm">
+            <span className="truncate">{a.username} <span className="text-gray-400 text-xs">· {ROLE_LABELS[a.role]}</span></span>
+            <StatusBadge status={a.status} />
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+};
+
 // ── Multi-account card for a given role ───────────────────────────────────────
 
 type ManagedRole = 'coach' | 'viewer';
 
 const MultiAccountCard: React.FC<{ role: ManagedRole }> = ({ role }) => {
   const roleLabel = ROLE_LABELS[role];
-  const [accounts, setAccounts] = useState<{ id: string; username: string }[]>([]);
+  const [accounts, setAccounts] = useState<ManagedAccount[]>([]);
   // formOpen: null = closed, 'new' = adding, string = editing by id
   const [formOpen, setFormOpen] = useState<null | 'new' | string>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
@@ -100,15 +141,16 @@ const MultiAccountCard: React.FC<{ role: ManagedRole }> = ({ role }) => {
 
     if (!inputUser.trim()) { setFormErr('Username obbligatorio.'); return; }
     if (!isEditing) {
-      if (inputPwd.length < 4) { setFormErr('Password di almeno 4 caratteri.'); return; }
+      if (inputPwd.length < MIN_PASSWORD) { setFormErr(`Password di almeno ${MIN_PASSWORD} caratteri.`); return; }
       if (inputPwd !== confirmPwd) { setFormErr('Le password non coincidono.'); return; }
     } else if (inputPwd) {
-      if (inputPwd.length < 4) { setFormErr('Password di almeno 4 caratteri.'); return; }
+      if (inputPwd.length < MIN_PASSWORD) { setFormErr(`Password di almeno ${MIN_PASSWORD} caratteri.`); return; }
       if (inputPwd !== confirmPwd) { setFormErr('Le password non coincidono.'); return; }
     }
 
     const editId = isEditing ? formOpen! : undefined;
-    await upsertAccount(role, inputUser.trim(), inputPwd, editId);
+    const res = await upsertAccount(role, inputUser.trim(), inputPwd, editId);
+    if (!res.ok) { setFormErr(res.error); return; }
     await refresh();
     closeForm();
     setSuccessMsg(isEditing ? `Account "${inputUser.trim()}" aggiornato.` : `Account "${inputUser.trim()}" creato.`);
@@ -143,14 +185,23 @@ const MultiAccountCard: React.FC<{ role: ManagedRole }> = ({ role }) => {
           <div key={acc.id} className="space-y-2">
             <div className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border transition-colors
               ${formOpen === acc.id ? 'border-brand-300 bg-brand-50' : 'border-gray-100 bg-gray-50'}`}>
-              <span className="text-sm font-medium text-gray-800 flex-1 truncate">{acc.username}</span>
-              <button
-                type="button"
-                onClick={() => formOpen === acc.id ? closeForm() : openEdit(acc.id, acc.username)}
-                className="text-xs text-gray-500 hover:text-brand-600 font-medium px-2 py-1 rounded transition-colors"
-              >
-                {formOpen === acc.id ? '×' : 'Modifica'}
-              </button>
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-medium text-gray-800 truncate">{acc.username}</span>
+                <StatusBadge status={acc.status} />
+              </span>
+              {acc.status === 'pending' && acc.uid && (
+                <button type="button" onClick={async () => { await confirmAccount(acc.uid!); await refresh(); }}
+                  className="text-xs font-bold text-white bg-brand-600 px-2.5 py-1.5 rounded-lg">Conferma</button>
+              )}
+              {acc.status === 'legacy' && (
+                <button
+                  type="button"
+                  onClick={() => formOpen === acc.id ? closeForm() : openEdit(acc.id, acc.username)}
+                  className="text-xs text-gray-500 hover:text-brand-600 font-medium px-2 py-1 rounded transition-colors"
+                >
+                  {formOpen === acc.id ? '×' : 'Modifica'}
+                </button>
+              )}
               {deleteConfirm === acc.id ? (
                 <>
                   <button onClick={() => handleDelete(acc.id)} className="text-xs text-red-600 font-bold px-2 py-1 rounded">Elimina</button>
@@ -250,7 +301,7 @@ export const SettingsPage: React.FC = () => {
     e.preventDefault();
     setCredMsg(null);
     if (!newUsername.trim()) { setCredMsg({ type: 'err', text: 'Username non può essere vuoto.' }); return; }
-    if (newPwd.length < 4) { setCredMsg({ type: 'err', text: 'La nuova password deve essere di almeno 4 caratteri.' }); return; }
+    if (newPwd.length < MIN_PASSWORD) { setCredMsg({ type: 'err', text: `La nuova password deve essere di almeno ${MIN_PASSWORD} caratteri.` }); return; }
     if (newPwd !== confirmPwd) { setCredMsg({ type: 'err', text: 'Le password non coincidono.' }); return; }
     const ok = await changeCredentials(currentPwd, newUsername, newPwd);
     if (!ok) {
@@ -282,6 +333,7 @@ export const SettingsPage: React.FC = () => {
         <div>
           <h2 className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-3">Gestione Account</h2>
           <div className="space-y-3">
+            <SecurityCard />
             <MultiAccountCard role="coach" />
             <MultiAccountCard role="viewer" />
           </div>
@@ -300,8 +352,9 @@ export const SettingsPage: React.FC = () => {
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Nuovo username</label>
               <input type="text" value={newUsername} onChange={e => setNewUsername(e.target.value)}
-                autoCorrect="off" autoCapitalize="off"
-                className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+                autoCorrect="off" autoCapitalize="off" disabled={isMigratedSession()}
+                className="w-full border border-gray-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-100 disabled:text-gray-500" />
+              {isMigratedSession() && <p className="text-[11px] text-gray-500 mt-1">Con l'accesso sicuro il nome utente resta questo; puoi cambiare la password.</p>}
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Nuova password</label>

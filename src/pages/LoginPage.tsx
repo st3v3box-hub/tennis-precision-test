@@ -1,6 +1,6 @@
 import { CourtLines } from '../components/brand/CourtLines';
 import React, { useState, useEffect } from 'react';
-import { isFirstRun, login, setupAccount } from '../lib/auth';
+import { isFirstRun, loginDetailed, migrateWithNewPassword, setupAccount, MIN_PASSWORD } from '../lib/auth';
 
 interface Props {
   onSuccess: () => void;
@@ -70,6 +70,27 @@ export const LoginPage: React.FC<Props> = ({ onSuccess }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  /** Old password shorter than 6 characters: ask for a new one once */
+  const [needNew, setNeedNew] = useState(false);
+  const [newPwd, setNewPwd] = useState('');
+  const [newPwd2, setNewPwd2] = useState('');
+
+  const handleNewPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (newPwd.length < MIN_PASSWORD) { setError(`La nuova password deve avere almeno ${MIN_PASSWORD} caratteri.`); return; }
+    if (newPwd !== newPwd2) { setError('Le due password non coincidono.'); return; }
+    try {
+      setLoading(true);
+      const r = await migrateWithNewPassword(username, password, newPwd);
+      setLoading(false);
+      if (r.ok) { onSuccess(); return; }
+      setError('Non è stato possibile aggiornare la password. Riprova.');
+    } catch {
+      setLoading(false);
+      setError('Errore di connessione. Riprova.');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,19 +109,23 @@ export const LoginPage: React.FC<Props> = ({ onSuccess }) => {
       setLoading(true);
 
       // 1. Try login first
-      const role = await login(username, password);
+      const res = await loginDetailed(username, password);
       setLoading(false);
 
-      if (role) {
+      if (res.ok) {
         onSuccess();
+        return;
+      }
+      if (res.reason === 'needs_new_password') {
+        setNeedNew(true);
         return;
       }
 
       // 2. If no account exists → auto-create admin
       const first = await isFirstRun();
       if (first) {
-        if (password.length < 4) {
-          setError('La password deve essere di almeno 4 caratteri.');
+        if (password.length < MIN_PASSWORD) {
+          setError(`La password deve essere di almeno ${MIN_PASSWORD} caratteri.`);
           return;
         }
         setLoading(true);
@@ -153,8 +178,25 @@ export const LoginPage: React.FC<Props> = ({ onSuccess }) => {
 
         {/* Card */}
         <div className="bg-white rounded-2xl shadow-xl p-6">
-          <h2 className="text-lg font-bold text-gray-800 mb-5">Accesso</h2>
+          <h2 className="text-lg font-bold text-gray-800 mb-5">{needNew ? 'Nuova password' : 'Accesso'}</h2>
 
+          {needNew ? (
+            <form onSubmit={handleNewPassword} className="space-y-4">
+              <p className="text-sm text-gray-600">
+                Abbiamo reso l'accesso più sicuro: la password ora deve avere almeno {MIN_PASSWORD} caratteri.
+                Scegline una nuova, la userai da ora in poi.
+              </p>
+              <PasswordInput value={newPwd} onChange={setNewPwd} placeholder="Nuova password" id="newpwd" />
+              <PasswordInput value={newPwd2} onChange={setNewPwd2} placeholder="Ripeti la nuova password" id="newpwd2" />
+              {error && <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{error}</p>}
+              <button type="submit" disabled={loading}
+                className="w-full bg-brand-700 hover:bg-brand-800 disabled:opacity-60 text-white font-bold py-3 rounded-xl transition-colors text-sm">
+                {loading ? '...' : 'Salva ed entra'}
+              </button>
+              <button type="button" onClick={() => { setNeedNew(false); setError(''); setNewPwd(''); setNewPwd2(''); }}
+                className="w-full text-sm text-gray-500 underline">Indietro</button>
+            </form>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Username</label>
@@ -195,6 +237,7 @@ export const LoginPage: React.FC<Props> = ({ onSuccess }) => {
               {loading ? '...' : 'Accedi'}
             </button>
           </form>
+          )}
         </div>
 
         {firstRun && isSecure && (
