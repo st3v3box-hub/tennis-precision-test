@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Cell, ReferenceLine, ReferenceArea, Tooltip,
 } from 'recharts';
-import type { AppSettings, TestSession } from '../../types';
+import type { AppSettings, ErrorType, TestSession } from '../../types';
+import { ERROR_META, moduleErrors, dominantError, recordedMinutes, conditionsText, MIN_ASSIGNED_ERRORS, MIN_COVERAGE } from '../../lib/intelligence/errors';
 import {
   FORMULA_VERSION, NEGATIVE_MAX, RECOVERY_MIN, WINDOW, MIN_NEGATIVES_RELIABLE,
   sessionIndicators, previousComparable, type ModuleIndicators,
@@ -76,6 +77,7 @@ export const GtTimeline: React.FC<{ ind: ModuleIndicators; width: number; height
             <div className="bg-white border border-gray-200 rounded-lg shadow px-2.5 py-1.5 text-xs">
               <p className="font-semibold">Serie {p.n}: {p.score}/10</p>
               {p.ma !== null && <p className="text-gray-500">Media ultime {WINDOW}: {f0(p.ma * 10)}%</p>}
+              {ind.errors[p.i] && <p className="text-amber-800">{Object.entries(ind.errors[p.i]!).map(([t, n]) => `${ERROR_META[t as ErrorType].label} ${n}`).join(' · ')}</p>}
             </div>
           );
         }} />
@@ -183,6 +185,55 @@ const Caveats: React.FC<{ ind: ModuleIndicators }> = ({ ind }) => (
   </div>
 );
 
+
+// ─── Errors (phase 3) ────────────────────────────────────────────────────────
+
+/** Where the missed balls went, when the coach split them at the end of the series */
+export const ErrorsBlock: React.FC<{ session: TestSession; ind: ModuleIndicators; compact?: boolean }> = ({ session, ind, compact }) => {
+  const e = moduleErrors(session, ind.module);
+  if (!e) return compact ? null : (
+    <p className="text-xs text-gray-500">Errori non indicati in questo test. Si possono segnare a fine serie, con i pulsanti sotto il punteggio.</p>
+  );
+  const dom = dominantError(e);
+  const enough = e.assigned >= MIN_ASSIGNED_ERRORS && e.coverage >= MIN_COVERAGE;
+  const top = (l: typeof e.byType) => (l[0] ? `${l[0].label.toLowerCase()} ${f0(l[0].share)}%` : '—');
+  return (
+    <div className="space-y-2">
+      <div className="space-y-1.5">
+        {e.byType.map(t => (
+          <div key={t.type} className="flex items-center gap-2 text-sm">
+            <span className="w-28 flex-shrink-0 font-semibold text-gray-700 truncate">{t.label}</span>
+            <span className="flex-1 h-3 rounded-full bg-gray-100 overflow-hidden">
+              <span className={`block h-full rounded-full ${dom?.type === t.type ? 'bg-amber-500' : 'bg-amber-300'}`} style={{ width: `${t.share}%` }} />
+            </span>
+            <span className="w-16 text-right text-xs text-gray-600 tabular-nums">{t.count} · {f0(t.share)}%</span>
+          </div>
+        ))}
+      </div>
+      <p className="text-[11px] text-gray-500">
+        {e.assigned} {e.unit} mancate su {e.missed} indicate ({f0(e.coverage)}%), in {e.seriesWithErrors} serie.
+        {!enough && ` Per trarre conclusioni servono almeno ${MIN_ASSIGNED_ERRORS} errori indicati e metà delle palle mancate.`}
+      </p>
+      {dom && <p className="text-sm text-gray-800"><strong>{dom.label}</strong> è l'errore più frequente: {f0(dom.share)}% degli errori indicati.</p>}
+      {enough && e.halves && e.halves.first.length > 0 && e.halves.second.length > 0 && e.halves.first[0].type !== e.halves.second[0].type && (
+        <p className="text-sm text-gray-800">L'errore principale cambia: prima metà {top(e.halves.first)}, seconda metà {top(e.halves.second)}.</p>
+      )}
+    </div>
+  );
+};
+
+const TestInfo: React.FC<{ session: TestSession; ind: ModuleIndicators }> = ({ session, ind }) => {
+  const own = session.series.filter(s => s.testType === ind.module);
+  const t = recordedMinutes(own);
+  const c = conditionsText(session.conditions);
+  if (!t && !c) return null;
+  return (
+    <p className="text-[11px] text-gray-500">
+      {[t && t.minutes >= 1 ? `durata registrata ${f0(t.minutes)} min (${t.withTime} serie con orario)` : null, c ? `condizioni: ${c}` : null].filter(Boolean).join(' · ')}
+    </p>
+  );
+};
+
 // ─── Screen panel ────────────────────────────────────────────────────────────
 
 export const GtAnalysisPanel: React.FC<{ session: TestSession; settings: AppSettings }> = ({ session, settings }) => {
@@ -219,6 +270,7 @@ export const GtAnalysisPanel: React.FC<{ session: TestSession; settings: AppSett
           </p>
         </div>
         <IndicatorGrid ind={ind} prev={prev?.ind} prevDate={prev ? dateShort(prev.session.date) : undefined} />
+        <TestInfo session={session} ind={ind} />
       </div>
 
       <div className="bg-white rounded-2xl border border-black/[0.06] p-4 sm:p-5">
@@ -229,6 +281,11 @@ export const GtAnalysisPanel: React.FC<{ session: TestSession; settings: AppSett
         <ul className="mt-3 space-y-1 text-sm text-gray-800">
           {sequenceFacts(ind).map(t => <li key={t} className="pl-3 relative before:content-[''] before:absolute before:left-0 before:top-[0.55em] before:w-1.5 before:h-1.5 before:rounded-full before:bg-brand-500">{t}</li>)}
         </ul>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-black/[0.06] p-4 sm:p-5">
+        <h3 className="font-display font-bold text-lg leading-tight mb-2">Dove finiscono gli errori</h3>
+        <ErrorsBlock session={session} ind={ind} />
       </div>
 
       <button type="button" onClick={() => navigate(`/results/${session.id}/coach`)}
@@ -267,6 +324,13 @@ export const GtReportSection: React.FC<{ session: TestSession; settings: AppSett
             <ul className="text-xs text-gray-700 space-y-0.5">
               {sequenceFacts(ind).map(t => <li key={t}>· {t}</li>)}
             </ul>
+            {moduleErrors(session, ind.module) && (
+              <div className="pt-1">
+                <p className="text-sm font-semibold mb-1">Dove finiscono gli errori</p>
+                <ErrorsBlock session={session} ind={ind} compact />
+              </div>
+            )}
+            <TestInfo session={session} ind={ind} />
             <Warnings ind={ind} />
           </div>
         );

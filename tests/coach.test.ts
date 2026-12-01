@@ -64,3 +64,30 @@ describe('coach report, Scialla 30/11', () => {
     expect(mm.goals[0].target).toBe('mantenere 80% o più');
   });
 });
+
+describe('coach report with errors and conditions', () => {
+  const withErr = (scores: number[], errs: Array<SeriesResult['errors']>): SeriesResult[] =>
+    scores.map((score, seriesIndex) => ({ testType: 'backhand', seriesIndex, score, direction: 'bh_cross', ...(errs[seriesIndex] ? { errors: errs[seriesIndex] } : {}) }));
+  const scores = [6, 7, 5, 8, 6, 7, 6, 8, 7, 6, 6, 7, 5, 8, 6, 7, 6, 8, 7, 6];
+  const errs = scores.map(sc => ({ rete: Math.max(0, 10 - sc - 1), lungo: 1 }));
+  const prev = S('p', '2026-11-20', scores, 'x', { conditions: { wind: 'assente' } });
+  const cur: TestSession = { ...S('c', '2026-11-27', scores, 'x', { conditions: { wind: 'forte', surface: 'terra' } }), series: withErr(scores, errs) };
+  const m = coachReport(cur, [prev, cur], settings).modules[0];
+  it('dominant error becomes a focus with its drill and goal', () => {
+    expect(m.errors?.assigned).toBe(68);
+    expect(m.errorFocus?.error.type).toBe('rete');
+    expect(m.errorFocus?.drill.name).toBe('Margine sopra la rete');
+    expect(m.goals.some(g => g.label === 'Errori: rete')).toBe(true);
+    expect(m.issues.some(i => i.coach.startsWith('Errore prevalente'))).toBe(true);
+    expect(m.hypotheses.some(h => h.includes('in rete'))).toBe(true);
+  });
+  it('conditions are reported and differences flagged', () => {
+    expect(m.measured.some(t => t === 'Condizioni: superficie terra, vento forte.')).toBe(true);
+    expect(m.interpretations.some(t => t.includes('vento forte invece di assente'))).toBe(true);
+  });
+  it('without errors nothing changes', () => {
+    const plain = coachReport(prev, [prev], settings).modules[0];
+    expect(plain.errors).toBeNull();
+    expect(plain.errorFocus).toBeNull();
+  });
+});

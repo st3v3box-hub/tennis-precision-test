@@ -2,6 +2,7 @@ import React from 'react';
 import type { SeriesResult } from '../../types';
 import { DIRECTION_TEXT, isPairModule, type SeriesSpec } from '../../lib/protocol';
 import { ScoreInput } from '../ui/ScoreInput';
+import { ErrorBreakdown } from './ErrorBreakdown';
 
 interface Props {
   specs: SeriesSpec[];
@@ -40,6 +41,7 @@ export const SeriesInputBlock: React.FC<Props> = ({ specs, series, onSet, extraR
       <div className="space-y-4">
         {specs.map((spec, idx) => {
           const val = getValue(spec);
+          const found = series.find(s => s.testType === spec.testType && s.seriesIndex === spec.seriesIndex);
           const dirLabel = spec.direction ? DIRECTION_TEXT[spec.direction] : '';
           const pairs = isPairModule(spec.testType);
           const serveLabel = spec.serveType
@@ -88,6 +90,7 @@ export const SeriesInputBlock: React.FC<Props> = ({ specs, series, onSet, extraR
                   })
                 }
               />
+              {found && <ErrorBreakdown series={found} onChange={onSet} />}
             </div>
           );
         })}

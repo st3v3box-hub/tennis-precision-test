@@ -3,6 +3,7 @@ import type { WizardState, WizardPlayerData, TestType } from '../../types';
 import type { PlayerProfile } from '../../types';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { ConditionsPicker } from './ConditionsPicker';
 import { similarProfiles, profileName, normName, byRegistryName, splitName, joinName } from '../../lib/playerMatch';
 import { PlayerNameFields } from '../player/PlayerNameFields';
 import {
@@ -475,6 +476,7 @@ export const StepMeta: React.FC<Props> = ({ state, update, updatePlayer, setPlay
               className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
+          <ConditionsPicker value={state.conditions} onChange={conditions => update({ conditions })} />
         </div>
       </Card>
 

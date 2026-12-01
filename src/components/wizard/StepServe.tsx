@@ -4,6 +4,7 @@ import { SERVE_SERIES, STRIPS, isStripAllowed } from '../../lib/protocol';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ScoreInput } from '../ui/ScoreInput';
+import { ErrorBreakdown } from './ErrorBreakdown';
 import { PlayerTabBar } from './PlayerTabBar';
 
 interface Props {
@@ -175,6 +176,10 @@ export const StepServe: React.FC<Props> = ({ state, setSeriesResult, onNext, onP
                   value={score}
                   onChange={v => handleScore(spec, v)}
                 />
+                {(() => {
+                  const r = activePlayer.series.find(x => x.testType === 'serve' && x.seriesIndex === spec.seriesIndex);
+                  return r && score !== null ? <ErrorBreakdown series={r} onChange={x => setSeriesResult(activeIdx, x)} /> : null;
+                })()}
               </div>
             );
           })}

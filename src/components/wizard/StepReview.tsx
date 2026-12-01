@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { WizardState, WizardPlayerData, TestType } from '../../types';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { ConditionsPicker } from './ConditionsPicker';
 import { mean } from '../../lib/formulas';
 import {
   GROUNDSTROKES_SERIES,
@@ -11,6 +12,7 @@ import {
 
 interface Props {
   state: WizardState;
+  update?: (patch: Partial<WizardState>) => void;
   onPrev: () => void;
   onSave: () => void;
   saving?: boolean;
@@ -109,7 +111,7 @@ const PlayerSummary: React.FC<{ player: WizardPlayerData; label: string; selecte
   );
 };
 
-export const StepReview: React.FC<Props> = ({ state, onPrev, onSave, saving = false, saveError = null, onSaveDraft, savingDraft = false }) => {
+export const StepReview: React.FC<Props> = ({ state, update, onPrev, onSave, saving = false, saveError = null, onSaveDraft, savingDraft = false }) => {
   const [activeIdx, setActiveIdx] = useState(0);
 
   const allDone = state.players.every(p =>
@@ -195,6 +197,12 @@ export const StepReview: React.FC<Props> = ({ state, onPrev, onSave, saving = fa
           </>
         )}
       </Card>
+
+      {update && (
+        <Card>
+          <ConditionsPicker value={state.conditions} onChange={conditions => update({ conditions })} />
+        </Card>
+      )}
 
       <div className="flex gap-3">
         <Button variant="secondary" className="flex-1" onClick={onPrev} disabled={saving || savingDraft}>← Indietro</Button>

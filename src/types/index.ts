@@ -90,6 +90,14 @@ export interface Player {
   createdAt: string;
 }
 
+/** Where a missed ball went, entered at the end of the series (see lib/intelligence/errors.ts) */
+export type ErrorType =
+  | 'rete' | 'lungo' | 'largo' | 'corta' | 'direzione'   // groundstrokes
+  | 'centrale'                                          // volley, smash
+  | 'striscia'                                          // serve
+  | 'troppo_lunga' | 'fuori'                            // dropshot
+  | 'attacco' | 'volee';                                // attacco e volée (missed pairs)
+
 export interface SeriesResult {
   testType: TestType;
   seriesIndex: number;
@@ -98,6 +106,18 @@ export interface SeriesResult {
   serveType?: ServeType;
   targetStrip?: TargetStrip;
   side?: 'right' | 'left';
+  /** Optional split of the missed balls (pairs for attacco e volée); the rest is "non indicato" */
+  errors?: Partial<Record<ErrorType, number>>;
+  /** When the score was first entered (ISO); missing on series entered before Dec 2026 */
+  at?: string;
+}
+
+/** Optional conditions of a test, for comparing tests made in similar conditions */
+export interface TestConditions {
+  surface?: 'terra' | 'sintetico' | 'cemento' | 'erba_sintetica';
+  venue?: 'coperto' | 'scoperto';
+  wind?: 'assente' | 'leggero' | 'forte';
+  balls?: 'nuove' | 'usate';
 }
 
 export interface TestSession {
@@ -120,6 +140,8 @@ export interface TestSession {
   zones?: SessionZones;
   /** Option chosen for each configurable module (e.g. volley: 'fh'). Missing on older tests. */
   moduleOptions?: Partial<Record<string, string>>;
+  /** Surface, wind, balls… (optional) */
+  conditions?: TestConditions;
 }
 
 // ─── Target zones ────────────────────────────────────────────────────────────
@@ -341,4 +363,6 @@ export interface WizardState {
   strokeDirections: Partial<Record<string, string>>;
   challengeId?: string;       // generated at start for challenge sessions
   draftSessionIds?: string[]; // existing session IDs to update on resume
+  /** Conditions of the whole test (all players) */
+  conditions?: TestConditions;
 }

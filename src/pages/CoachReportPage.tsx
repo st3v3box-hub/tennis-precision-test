@@ -103,6 +103,16 @@ const CoachModule: React.FC<{ m: ModuleCoach }> = ({ m }) => (
           </li>
         ))}
       </ol>
+      {m.errorFocus && (
+        <div className="mt-3 text-sm">
+          <p><span className="font-semibold">Focus sull'errore</span> <span className="text-gray-600">— {m.errorFocus.coach}</span></p>
+          <div className="mt-1 rounded-xl bg-amber-50 px-3 py-2">
+            <p className="font-semibold text-ink">{m.errorFocus.drill.name}</p>
+            <p className="text-gray-700">{m.errorFocus.drill.setup}</p>
+            <p className="text-gray-700"><span className="font-semibold">Obiettivo:</span> {m.errorFocus.drill.goal}</p>
+          </div>
+        </div>
+      )}
       <p className="text-sm font-semibold text-ink mt-3">Obiettivi per il prossimo test</p>
       <GoalsTable m={m} />
     </LevelBlock>
@@ -140,6 +150,12 @@ const PlayerModule: React.FC<{ m: ModuleCoach }> = ({ m }) => (
         </div>
       ))}
     </div>
+    {m.errorFocus && (
+      <div className="rounded-xl bg-amber-50 px-3 py-2 text-sm -mt-2">
+        <p className="font-semibold">{m.errorFocus.player}</p>
+        <p className="text-gray-700">Esercizio: {m.errorFocus.drill.player}</p>
+      </div>
+    )}
     <div>
       <p className="text-sm font-bold text-ink">Obiettivi per il prossimo test</p>
       <GoalsTable m={m} player />

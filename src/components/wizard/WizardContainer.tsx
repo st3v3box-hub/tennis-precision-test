@@ -1,3 +1,4 @@
+import { mergeSeries } from '../../lib/intelligence/errors';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import type { WizardState, WizardPlayerData, Category, SeriesResult, TestSession, TestType } from '../../types';
@@ -137,6 +138,7 @@ export const WizardContainer: React.FC = () => {
         selectedModules,
         strokeDirections: directionsOf(resumeSession.series, resumeSession.moduleOptions),
         draftSessionIds: [resumeSession.id],
+        ...(resumeSession.conditions ? { conditions: resumeSession.conditions } : {}),
       };
     }
 
@@ -173,6 +175,7 @@ export const WizardContainer: React.FC = () => {
         challengeMode: resumeChallenge.mode,
         selectedModules,
         strokeDirections: directionsOf(challengeSessions[0]?.series ?? [], challengeSessions[0]?.moduleOptions),
+        ...(challengeSessions[0]?.conditions ? { conditions: challengeSessions[0].conditions } : {}),
         challengeId: resumeChallenge.challengeId,
         draftSessionIds: challengeSessions.map(s => s.id),
       };
@@ -229,8 +232,10 @@ export const WizardContainer: React.FC = () => {
         r => r.testType === result.testType && r.seriesIndex === result.seriesIndex
       );
       const series = [...player.series];
-      if (idx >= 0) series[idx] = result;
-      else series.push(result);
+      // Keeps the errors already split and the time the series was first entered
+      const merged = mergeSeries(idx >= 0 ? series[idx] : undefined, result);
+      if (idx >= 0) series[idx] = merged;
+      else series.push(merged);
       player.series = series;
       players[playerIdx] = player;
       return { ...s, players };
@@ -354,6 +359,7 @@ export const WizardContainer: React.FC = () => {
     zones: resolveSessionZones(p.category, p.zones, settings.zoneDefaults),
     ...(moduleOptionsOf(modules, st) ? { moduleOptions: moduleOptionsOf(modules, st) } : {}),
     ...(st.challengeId ? { challengeId: st.challengeId } : {}),
+    ...(st.conditions && Object.values(st.conditions).some(Boolean) ? { conditions: st.conditions } : {}),
   });
 
   /** Options of the configurable modules in this test (so a resumed draft keeps them) */

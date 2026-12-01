@@ -1,6 +1,7 @@
 import { serveStripsFor } from '../lib/zones';
 import { useAppData } from '../contexts/AppDataContext';
 import { CourtZones, ALL_ZONES } from '../components/brand/CourtZones';
+import { MIN_ASSIGNED_ERRORS } from '../lib/intelligence/errors';
 import React, { useState } from 'react';
 import { CATEGORY_OPTIONS, FAMILY_META, FAMILY_ORDER, MODULE_FAMILY, MODULE_LABELS, MODULE_STEP_ORDER } from '../lib/protocol';
 import { targetPercent } from '../lib/objectives';
@@ -460,6 +461,19 @@ export const InstructionsPage: React.FC = () => {
             <Term name="Stabilità">Quota di serie alla soglia della categoria o sopra ({CATEGORY_OPTIONS.map(o => `${o.label} ${settings.matchGameThresholds[o.value]}`).join(' · ')}).</Term>
             <p>Il grafico <em>Andamento del test</em> mostra ogni serie, la media delle ultime 5, il tratto migliore e quello più basso. I dati dicono quando la precisione cambia, non il perché: le cause le valuta il maestro.</p>
             <p className="text-xs text-gray-500">Con meno di 10 serie gli indicatori sono segnati come indicativi. Su un test da 200 palle il margine è di circa ± 7 punti: differenze più piccole tra due test sono nel rumore.</p>
+          </div>
+          <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 space-y-2">
+            <p className="font-bold text-ink">Dove finiscono gli errori</p>
+            <p>A fine serie, sotto il punteggio, si può dire dove sono finite le palle mancate: tocca un tipo di errore per aggiungerne uno, il "−" per toglierlo. È facoltativo: le palle non assegnate restano "non indicate" e la serie vale come sempre.</p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li><strong>Colpi da fondo</strong> (dritto, rovescio, sventaglio, risposta, back, chiusura): Rete, Lungo, Largo, Corta (dentro ma prima del bersaglio), Direzione (profondità giusta, lato sbagliato).</li>
+              <li><strong>Volée e smash</strong>: Rete, Lungo, Largo, Centrale (dentro ma fuori dalla zona).</li>
+              <li><strong>Servizio</strong>: Rete, Lungo, Largo, Striscia sbagliata.</li>
+              <li><strong>Smorzata</strong>: Rete, Troppo lunga (oltre il quadrato), Fuori.</li>
+              <li><strong>Attacco e volée</strong>: su quale colpo salta la coppia.</li>
+            </ul>
+            <p>Nell'Analisi GT compare la divisione degli errori; nel report del maestro, quando un tipo vale almeno la metà degli errori indicati (con almeno {MIN_ASSIGNED_ERRORS} errori e metà delle palle mancate assegnate), diventa un focus con il suo esercizio.</p>
+            <p>Le <strong>condizioni</strong> (superficie, campo coperto o scoperto, vento, palle) si scelgono all'inizio o alla fine del test, facoltative: il report avvisa quando il test precedente è stato fatto in condizioni diverse. L'ora di ogni serie si salva da sola.</p>
           </div>
           <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-3 space-y-2">
             <p className="font-bold text-ink">Report del maestro</p>

@@ -38,6 +38,8 @@ export interface ModuleIndicators {
   scores: number[];
   /** Series numbers as shown to the coach (seriesIndex + 1) */
   seriesNo: number[];
+  /** Error split of each series, when the coach entered it */
+  errors: SeriesResult['errors'][];
   n: number;
   balls: number;
   inTarget: number;
@@ -183,6 +185,7 @@ export function moduleIndicators(
     label: moduleDisplayName(session.series, module, session.moduleOptions),
     scores,
     seriesNo: own.map(s => s.seriesIndex + 1),
+    errors: own.map(s => s.errors),
     n, balls, inTarget, precision,
     precisionMargin: 196 * Math.sqrt((p * (1 - p)) / balls),
     sd,

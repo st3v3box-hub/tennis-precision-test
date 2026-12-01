@@ -15,8 +15,13 @@ import {
   sessionIndicators, previousComparable, playerProgressions, moduleIndicators,
   type ModuleIndicators, type Progression,
 } from './indicators';
+import {
+  moduleErrors, dominantError, conditionDifferences, conditionsText, ERROR_META, MIN_ASSIGNED_ERRORS,
+  type ModuleErrors, type ErrorShare,
+} from './errors';
+import type { ErrorType } from '../../types';
 
-export const COACH_VERSION = `${FORMULA_VERSION} · regole C-1.0`;
+export const COACH_VERSION = `${FORMULA_VERSION} · regole C-1.1`;
 
 // ─── Rule thresholds (one place, documented in the instructions) ─────────────
 export const RULES = {
@@ -61,6 +66,10 @@ export interface ModuleCoach {
   priorities: Priority[];
   drills: Drill[];
   goals: Goal[];
+  /** Error split entered at the end of the series (null when none) */
+  errors: ModuleErrors | null;
+  /** Most frequent error with its specific drill, when the data allow a conclusion */
+  errorFocus: { error: ErrorShare; drill: Drill; coach: string; player: string } | null;
 }
 
 export interface CoachReport {
@@ -274,6 +283,44 @@ export function groupComparison(ind: ModuleIndicators, session: TestSession, all
   return { players: vals.length, median, below: (vals.filter(v => v < ind.precision).length / vals.length) * 100 };
 }
 
+
+// ─── Errors ──────────────────────────────────────────────────────────────────
+
+const ERROR_DRILLS: Record<ErrorType, { name: string; setup: string; player: string }> = {
+  rete: { name: 'Margine sopra la rete', setup: '10 serie con un riferimento (corda o asta) circa 1 m sopra il nastro: la palla deve passarci sopra.', player: 'Passa più alto sopra la rete' },
+  lungo: { name: 'Controllo della lunghezza', setup: '10 serie con una linea di riferimento 1 m dentro la linea di fondo: la palla deve atterrare prima.', player: 'Fai atterrare la palla un metro prima della riga' },
+  largo: { name: 'Margine laterale', setup: '10 serie con il bersaglio spostato di 50 cm – 1 m verso il centro.', player: 'Mira un po\' più dentro rispetto alla riga laterale' },
+  corta: { name: 'Profondità', setup: '10 serie in cui vale solo la palla che atterra oltre una linea 2 m dietro la linea del servizio.', player: 'Cerca più profondità: la palla deve arrivare più in fondo' },
+  direzione: { name: 'Direzione', setup: '10 serie con un cono nell\'angolo del bersaglio come riferimento.', player: 'Mira il cono nell\'angolo, non il centro' },
+  centrale: { name: 'Angolo', setup: '10 serie verso una striscia vicina alla linea laterale, segnata a terra.', player: 'Cerca l\'angolo, lontano dal centro' },
+  striscia: { name: 'Una striscia alla volta', setup: 'Servizi sulla stessa striscia finché 7 su 10 entrano, poi si cambia striscia.', player: 'Una striscia alla volta, finché 7 su 10 entrano' },
+  troppo_lunga: { name: 'Smorzata corta', setup: '10 serie in cui la palla deve rimbalzare due volte dentro il quadrato.', player: 'La palla deve rimbalzare due volte nel quadrato' },
+  fuori: { name: 'Margine della smorzata', setup: '10 serie mirando al centro del quadrato invece che all\'angolo.', player: 'Mira al centro del quadrato' },
+  attacco: { name: 'Solo attacco', setup: '5 serie da 10 attacchi senza volée, poi di nuovo le coppie.', player: 'Prima solo attacchi, poi di nuovo le coppie' },
+  volee: { name: 'Volée in avanzamento', setup: '5 serie da 10 volée in avanzamento, palla alimentata dal maestro, poi di nuovo le coppie.', player: 'Prima solo volée in avanzamento, poi di nuovo le coppie' },
+};
+
+const ERROR_HYPOTHESIS: Partial<Record<ErrorType, string>> = {
+  rete: 'Errori soprattutto in rete: osserva in campo su quali palle succede (basse, veloci, in spostamento).',
+  lungo: 'Errori soprattutto lunghi: osserva se succede sulle palle più alte o più lente.',
+  largo: 'Errori soprattutto larghi: verifica in campo se il bersaglio è troppo vicino alla riga per il livello attuale.',
+  corta: 'Palle spesso corte: osserva se succede quando il giocatore è in difesa o in spostamento.',
+  direzione: 'Errori di direzione: osserva se la scelta del lato cambia sotto pressione o con la stanchezza.',
+};
+
+function errorFocusOf(e: ModuleErrors | null): ModuleCoach['errorFocus'] {
+  const d = dominantError(e);
+  if (!d || !e) return null;
+  const meta = ERROR_DRILLS[d.type];
+  const unit = e.unit === 'coppie' ? 'coppia' : 'palla';
+  return {
+    error: d,
+    drill: { name: meta.name, setup: meta.setup, goal: `${ERROR_META[d.type].label}: al massimo 1 ${unit} per serie.`, player: `${meta.player}.` },
+    coach: `${f0(d.share)}% degli errori indicati è "${d.label.toLowerCase()}" (${d.count} su ${e.assigned}).`,
+    player: `Il tuo errore più frequente: ${d.label.toLowerCase()} (${f0(d.share)}% degli errori).`,
+  };
+}
+
 // ─── Report ──────────────────────────────────────────────────────────────────
 
 export function coachReport(
@@ -293,16 +340,41 @@ export function coachReport(
     const progression = progs.find(x => x.key === ind.comparableKey) ?? null;
     const group = groupComparison(ind, session, all, settings);
     const priorities = prioritiesOf(ind, target);
+    const errors = moduleErrors(session, ind.module);
+    const errorFocus = errorFocusOf(errors);
+    const meas = measured(ind, target);
+    if (errors) meas.push(`Errori indicati: ${errors.byType.map(t => `${t.label.toLowerCase()} ${t.count}`).join(', ')} (${errors.assigned} ${errors.unit} su ${errors.missed} mancate).`);
+    const cond = conditionsText(session.conditions);
+    if (cond) meas.push(`Condizioni: ${cond}.`);
+    const issues = issuesOf(ind, target, prev);
+    if (errorFocus) issues.push({ coach: `Errore prevalente: ${errorFocus.coach}`, player: errorFocus.player });
+    const interpretations = interpretationsOf(ind, prev, progression, group);
+    if (errors && !errorFocus) interpretations.push(errors.assigned < MIN_ASSIGNED_ERRORS || errors.coverage < 50
+      ? `Errori indicati in ${errors.seriesWithErrors} serie: troppo pochi per una conclusione (servono almeno ${MIN_ASSIGNED_ERRORS} e metà delle palle mancate).`
+      : 'Errori distribuiti senza un tipo prevalente.');
+    if (p) {
+      const diffs = conditionDifferences(session.conditions, p.session.conditions);
+      if (diffs.length) interpretations.push(`Condizioni diverse dal test del ${dIt(p.session.date)}: ${diffs.join(', ')}. Il confronto va letto con cautela.`);
+    }
+    const hypotheses = hypothesesOf(ind);
+    if (errorFocus && ERROR_HYPOTHESIS[errorFocus.error.type]) hypotheses.push(ERROR_HYPOTHESIS[errorFocus.error.type]!);
     return {
       ind, target, prev, progression, group,
-      measured: measured(ind, target),
+      measured: meas,
       strengths: strengthsOf(ind, target, prev),
-      issues: issuesOf(ind, target, prev),
-      interpretations: interpretationsOf(ind, prev, progression, group),
-      hypotheses: hypothesesOf(ind),
+      issues,
+      interpretations,
+      hypotheses,
       priorities,
       drills: priorities.map(pr => drillFor(pr.id, ind, target, session.category)),
-      goals: goalsOf(ind, target, priorities),
+      goals: errorFocus
+        ? [...goalsOf(ind, target, priorities).slice(0, 3), {
+          label: `Errori: ${errorFocus.error.label.toLowerCase()}`, playerLabel: `Errori: ${errorFocus.error.label.toLowerCase()}`,
+          target: 'al massimo 1 per serie', now: `${f1(errorFocus.error.count / Math.max(1, errors!.seriesWithErrors))} per serie`,
+        }]
+        : goalsOf(ind, target, priorities),
+      errors,
+      errorFocus,
     };
   });
 

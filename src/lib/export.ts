@@ -1,3 +1,5 @@
+import { ERROR_META } from './intelligence/errors';
+import type { ErrorType } from '../types';
 import type { TestSession } from '../types';
 import { computeSessionResults, visibleStats, type ResultOptions } from './formulas';
 import type { StrokeName } from '../types';
@@ -34,7 +36,8 @@ export function exportSessionCSV(session: TestSession, options: ResultOptions = 
   lines.push(csvRow(['% Ideale', r.percentOfIdeal.toFixed(2) + '%']));
   lines.push('');
 
-  lines.push(csvRow(['Test', 'Serie', 'Score', 'Direzione', 'Tipo Servizio', 'Striscia', 'Lato']));
+  const errTypes = Object.keys(ERROR_META) as ErrorType[];
+  lines.push(csvRow(['Test', 'Serie', 'Score', 'Direzione', 'Tipo Servizio', 'Striscia', 'Lato', 'Ora', ...errTypes.map(t => `Errori ${ERROR_META[t].label}`)]));
   for (const s of session.series) {
     lines.push(
       csvRow([
@@ -45,6 +48,8 @@ export function exportSessionCSV(session: TestSession, options: ResultOptions = 
         s.serveType ?? '',
         s.targetStrip ?? '',
         s.side ?? '',
+        s.at ?? '',
+        ...errTypes.map(t => s.errors?.[t] ?? ''),
       ])
     );
   }
