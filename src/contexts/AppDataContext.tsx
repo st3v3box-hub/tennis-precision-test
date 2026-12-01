@@ -3,7 +3,7 @@ import {
   collection, doc, setDoc, getDocsFromServer, getDocFromServer, onSnapshot, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import type { PlayerProfile, TestSession, AppSettings, KillerSession, MatchSession } from '../types';
+import type { PlayerProfile, TestSession, AppSettings, KillerSession, MatchSession, TrainingPlan, Drill } from '../types';
 import { loadState, DEFAULT_SETTINGS, normalizeSettings } from '../lib/storage';
 import { mergedProfile, profileName } from '../lib/playerMatch';
 
@@ -21,6 +21,10 @@ interface AppDataContextValue {
   sessions: TestSession[];
   killerSessions: KillerSession[];
   matchSessions: MatchSession[];
+  /** Adaptive training plans (phase 4) */
+  plans: TrainingPlan[];
+  /** Drills added by the academy (built-in ones live in the code) */
+  drills: Drill[];
   settings: AppSettings;
   lastCoach: string;
   loading: boolean;
@@ -41,6 +45,10 @@ interface AppDataContextValue {
   deleteKiller: (id: string) => Promise<void>;
   upsertMatch: (session: MatchSession) => Promise<void>;
   deleteMatch: (id: string) => Promise<void>;
+  upsertPlan: (plan: TrainingPlan) => Promise<void>;
+  deletePlan: (id: string) => Promise<void>;
+  upsertDrill: (drill: Drill) => Promise<void>;
+  deleteDrill: (id: string) => Promise<void>;
   saveSettings: (s: AppSettings) => Promise<void>;
   saveLastCoach: (coach: string) => Promise<void>;
 }
@@ -74,6 +82,8 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [sessions, setSessions] = useState<TestSession[]>([]);
   const [killerSessions, setKillerSessions] = useState<KillerSession[]>([]);
   const [matchSessions, setMatchSessions] = useState<MatchSession[]>([]);
+  const [plans, setPlans] = useState<TrainingPlan[]>([]);
+  const [drills, setDrills] = useState<Drill[]>([]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [lastCoach, setLastCoachState] = useState('');
   const [loading, setLoading] = useState(true);
@@ -100,7 +110,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // ── Live data (served from the device cache first, then kept in sync) ──────
   useEffect(() => {
     mounted.current = true;
-    const ready = { players: false, sessions: false, killer: false, match: false, meta: false };
+    const ready = { players: false, sessions: false, killer: false, match: false, meta: false, plans: false, drills: false };
     const markReady = (k: keyof typeof ready) => {
       ready[k] = true;
       if (Object.values(ready).every(Boolean) && mounted.current) setLoading(false);
@@ -134,6 +144,15 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         countPending('match', snap.docs.filter(d => d.metadata.hasPendingWrites).length);
         markReady('match');
       }, onError('match')),
+      onSnapshot(collection(db, 'plans'), { includeMetadataChanges: true }, snap => {
+        setPlans(snap.docs.map(d => d.data() as TrainingPlan));
+        countPending('plans', snap.docs.filter(d => d.metadata.hasPendingWrites).length);
+        markReady('plans');
+      }, onError('plans')),
+      onSnapshot(collection(db, 'drills'), snap => {
+        setDrills(snap.docs.map(d => d.data() as Drill));
+        markReady('drills');
+      }, onError('drills')),
       onSnapshot(doc(db, 'meta', 'app'), snap => {
         if (snap.exists()) {
           const data = snap.data();
@@ -223,19 +242,21 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...sessions.filter(s => s.playerId === id).map(s => doc(db, 'sessions', s.id)),
       ...killerSessions.filter(k => k.playerId === id).map(k => doc(db, 'killer', k.id)),
       ...matchSessions.filter(m => m.playerId === id).map(m => doc(db, 'match', m.id)),
+      ...plans.filter(pl => pl.playerId === id).map(pl => doc(db, 'plans', pl.id)),
       doc(db, 'players', id),
     ];
     setPlayers(prev => prev.filter(p => p.id !== id));
     setSessions(prev => prev.filter(s => s.playerId !== id));
     setKillerSessions(prev => prev.filter(k => k.playerId !== id));
     setMatchSessions(prev => prev.filter(m => m.playerId !== id));
+    setPlans(prev => prev.filter(pl => pl.playerId !== id));
     // Firestore batches are limited to 500 writes
     for (let i = 0; i < refs.length; i += 450) {
       const batch = writeBatch(db);
       refs.slice(i, i + 450).forEach(r => batch.delete(r));
       await queueWrite(() => batch.commit(), 'Eliminazione giocatore');
     }
-  }, [sessions, killerSessions, matchSessions, queueWrite]);
+  }, [sessions, killerSessions, matchSessions, plans, queueWrite]);
 
   const mergePlayers = useCallback(async (keepId: string, mergeId: string) => {
     const keep = players.find(p => p.id === keepId);
@@ -247,10 +268,12 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const movedSessions = sessions.filter(s => s.playerId === mergeId).map(s => ({ ...s, playerId: keepId, playerName: name }));
     const movedKiller = killerSessions.filter(k => k.playerId === mergeId).map(k => ({ ...k, playerId: keepId, playerName: name }));
     const movedMatch = matchSessions.filter(m => m.playerId === mergeId).map(m => ({ ...m, playerId: keepId, playerName: name }));
+    const movedPlans = plans.filter(pl => pl.playerId === mergeId).map(pl => ({ ...pl, playerId: keepId, playerName: name }));
 
     setSessions(prev => prev.map(s => movedSessions.find(x => x.id === s.id) ?? s));
     setKillerSessions(prev => prev.map(k => movedKiller.find(x => x.id === k.id) ?? k));
     setMatchSessions(prev => prev.map(m => movedMatch.find(x => x.id === m.id) ?? m));
+    setPlans(prev => prev.map(pl => movedPlans.find(x => x.id === pl.id) ?? pl));
     setPlayers(prev => prev.filter(p => p.id !== mergeId).map(p => (p.id === keepId ? merged : p)));
 
     // Profile, moved records and deletion in batches (max 500 writes each); the old profile goes last
@@ -260,6 +283,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...movedSessions.map(s => (b: ReturnType<typeof writeBatch>) => b.set(doc(db, 'sessions', s.id), s)),
       ...movedKiller.map(k => (b: ReturnType<typeof writeBatch>) => b.set(doc(db, 'killer', k.id), k)),
       ...movedMatch.map(m => (b: ReturnType<typeof writeBatch>) => b.set(doc(db, 'match', m.id), m)),
+      ...movedPlans.map(pl => (b: ReturnType<typeof writeBatch>) => b.set(doc(db, 'plans', pl.id), pl)),
       b => b.delete(doc(db, 'players', mergeId)),
     ];
     for (let i = 0; i < ops.length; i += 450) {
@@ -268,7 +292,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       await queueWrite(() => batch.commit(), 'Unione profili');
     }
     return { moved: movedSessions.length + movedKiller.length + movedMatch.length };
-  }, [players, sessions, killerSessions, matchSessions, queueWrite]);
+  }, [players, sessions, killerSessions, matchSessions, plans, queueWrite]);
 
   const getPlayer = useCallback((id: string) => players.find(p => p.id === id), [players]);
   const getPlayerSessions = useCallback((playerId: string) => sessions.filter(s => s.playerId === playerId), [sessions]);
@@ -312,6 +336,30 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await queueWrite(() => batch.commit(), 'Eliminazione Match Test');
   }, [queueWrite]);
 
+  const upsertPlan = useCallback(async (plan: TrainingPlan) => {
+    setPlans(prev => upsertLocal(prev, plan));
+    await queueWrite(() => setDoc(doc(db, 'plans', plan.id), plan), 'Piano di allenamento');
+  }, [queueWrite]);
+
+  const deletePlan = useCallback(async (id: string) => {
+    setPlans(prev => prev.filter(p => p.id !== id));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'plans', id));
+    await queueWrite(() => batch.commit(), 'Eliminazione piano');
+  }, [queueWrite]);
+
+  const upsertDrill = useCallback(async (drill: Drill) => {
+    setDrills(prev => upsertLocal(prev, drill));
+    await queueWrite(() => setDoc(doc(db, 'drills', drill.id), drill), 'Esercizio');
+  }, [queueWrite]);
+
+  const deleteDrill = useCallback(async (id: string) => {
+    setDrills(prev => prev.filter(d => d.id !== id));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'drills', id));
+    await queueWrite(() => batch.commit(), 'Eliminazione esercizio');
+  }, [queueWrite]);
+
   const saveSettings = useCallback(async (newSettings: AppSettings) => {
     setSettings(newSettings);
     await queueWrite(() => setDoc(doc(db, 'meta', 'app'), { settings: newSettings }, { merge: true }), 'Impostazioni');
@@ -327,7 +375,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   return (
     <AppDataContext.Provider value={{
-      players, sessions, killerSessions, matchSessions, settings, lastCoach, loading,
+      players, sessions, killerSessions, matchSessions, plans, drills, settings, lastCoach, loading,
       sync: {
         online,
         pending: Math.max(pending, Object.values(pendingDocs).reduce((a, b) => a + b, 0)),
@@ -335,7 +383,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       },
       clearSyncError,
       upsertPlayer, deletePlayer, getPlayer, getPlayerSessions, getChallengeSessions,
-      getSession, upsertSession, deleteSession, upsertKiller, deleteKiller, upsertMatch, deleteMatch, saveSettings, mergePlayers, saveLastCoach,
+      getSession, upsertSession, deleteSession, upsertKiller, deleteKiller, upsertMatch, deleteMatch, upsertPlan, deletePlan, upsertDrill, deleteDrill, saveSettings, mergePlayers, saveLastCoach,
     }}>
       {children}
     </AppDataContext.Provider>

@@ -19,6 +19,7 @@ import { KillerSummaryCard } from '../components/player/KillerSummaryCard';
 import { MatchSummaryCard } from '../components/player/MatchSummaryCard';
 import { ProgressionCard } from '../components/intelligence/ProgressionCard';
 import { ModuleTags } from '../components/ui/ModuleTags';
+import { TrainingCard } from '../components/training/TrainingCard';
 
 function calcAge(dob: string, ref = new Date()): number | null {
   const d = new Date(dob);
@@ -240,6 +241,8 @@ export const PlayerDetailPage: React.FC = () => {
         )}
 
         <ProgressionCard sessions={sessions} settings={settings} />
+
+        <TrainingCard playerId={profile.id} />
 
         <KillerSummaryCard tests={playerKiller}
           onNew={canTest ? () => navigate('/killer/new', { state: { profileId: profile.id } }) : undefined} />

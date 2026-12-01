@@ -42,6 +42,8 @@ service cloud.firestore {
     match /killer/{id}   { allow read: if canRead(); allow write: if canWrite(); }
     match /match/{id}    { allow read: if canRead(); allow write: if canWrite(); }
     match /meta/{id}     { allow read: if canRead(); allow write: if canWrite(); }
+    match /plans/{id}    { allow read: if canRead(); allow write: if canWrite(); }
+    match /drills/{id}   { allow read: if canRead(); allow write: if canWrite(); }
 
     // Anything else: closed
     match /{document=**} { allow read, write: if false; }

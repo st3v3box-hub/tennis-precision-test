@@ -1,5 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import type { TestSession, TestType } from '../types';
+import { can, getCredentials } from '../lib/auth';
+import { proposePlan } from '../lib/intelligence/training';
 import { useAppData } from '../contexts/AppDataContext';
 import { CATEGORY_TARGETS } from '../lib/protocol';
 import { coachReport, type ModuleCoach } from '../lib/intelligence/coach';
@@ -66,7 +69,7 @@ const GoalsTable: React.FC<{ m: ModuleCoach; player?: boolean }> = ({ m, player 
   </table>
 );
 
-const CoachModule: React.FC<{ m: ModuleCoach }> = ({ m }) => (
+const CoachModule: React.FC<{ m: ModuleCoach; plan?: React.ReactNode }> = ({ m, plan }) => (
   <section className="rounded-2xl border border-black/[0.08] p-4 space-y-4">
     <h2 className="font-display font-bold text-xl leading-tight">{m.ind.label}</h2>
 
@@ -116,6 +119,7 @@ const CoachModule: React.FC<{ m: ModuleCoach }> = ({ m }) => (
       <p className="text-sm font-semibold text-ink mt-3">Obiettivi per il prossimo test</p>
       <GoalsTable m={m} />
     </LevelBlock>
+    {plan}
   </section>
 );
 
@@ -162,6 +166,29 @@ const PlayerModule: React.FC<{ m: ModuleCoach }> = ({ m }) => (
     </div>
   </section>
 );
+
+/** Training plan of this module from this test: propose it, or open the one already made */
+const PlanButton: React.FC<{ session: TestSession; module: TestType }> = ({ session, module }) => {
+  const navigate = useNavigate();
+  const { plans, drills, sessions, settings, upsertPlan } = useAppData();
+  if (!can('createTest')) return null;
+  const existing = plans.find(p => p.sessionId === session.id && p.module === module && p.status !== 'rifiutata');
+  const propose = async () => {
+    const p = proposePlan({ session, module, sessions, plans, drills, settings, by: getCredentials()?.username });
+    if (!p) return;
+    await upsertPlan(p);
+    navigate(`/plans/${p.id}`);
+  };
+  return (
+    <button type="button" onClick={existing ? () => navigate(`/plans/${existing.id}`) : propose}
+      className={`no-print w-full rounded-xl px-4 py-3 text-left ${existing ? 'border-2 border-brand-600 text-brand-800' : 'bg-brand-600 text-white'}`}>
+      <span className="block font-bold">{existing ? `Piano di allenamento (${existing.status})` : 'Proponi un piano di allenamento'}</span>
+      <span className={`block text-xs ${existing ? 'text-brand-700' : 'text-white/80'}`}>
+        {existing ? `${existing.drillName} · passo ${existing.level}` : 'Esercizio, variabili e obiettivo: lo approvi, lo modifichi o lo rifiuti'}
+      </span>
+    </button>
+  );
+};
 
 /**
  * GT Intelligent Coach report: coach view (all four levels) or player view
@@ -239,7 +266,9 @@ export const CoachReportPage: React.FC = () => {
           <Bullets items={isCoach ? report.summary : report.playerSummary} />
         </section>
 
-        {report.modules.map(m => (isCoach ? <CoachModule key={m.ind.module} m={m} /> : <PlayerModule key={m.ind.module} m={m} />))}
+        {report.modules.map(m => (isCoach
+          ? <CoachModule key={m.ind.module} m={m} plan={<PlanButton session={session} module={m.ind.module} />} />
+          : <PlayerModule key={m.ind.module} m={m} />))}
 
         {notesText.trim() && (
           <section className="rounded-2xl border border-black/[0.08] p-4 break-inside-avoid">

@@ -462,6 +462,14 @@ export const InstructionsPage: React.FC = () => {
             <p>Il grafico <em>Andamento del test</em> mostra ogni serie, la media delle ultime 5, il tratto migliore e quello più basso. I dati dicono quando la precisione cambia, non il perché: le cause le valuta il maestro.</p>
             <p className="text-xs text-gray-500">Con meno di 10 serie gli indicatori sono segnati come indicativi. Su un test da 200 palle il margine è di circa ± 7 punti: differenze più piccole tra due test sono nel rumore.</p>
           </div>
+          <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-3 space-y-2">
+            <p className="font-bold text-ink">Allenamento adattivo</p>
+            <p>Dal <em>Report del maestro</em>, per ogni colpo, <strong>Proponi un piano di allenamento</strong>: l'app sceglie l'esercizio, imposta le variabili (serie, colpi, minimo per serie, bersaglio, profondità, ritmo, spostamento, recupero, pressione) e un obiettivo per il prossimo test. Il maestro lo <strong>approva</strong>, lo <strong>modifica</strong> o lo <strong>rifiuta</strong>.</p>
+            <Term name="Quattro passi">1 Stabilizzare (ritmo lento, recupero lungo) → 2 Consolidare → 3 Sotto pressione (spostamento e punteggio) → 4 Più difficile (bersaglio ridotto o della categoria superiore, ritmo alto). Prima si stabilizza, poi si aumenta la difficoltà.</Term>
+            <Term name="Verifica">Il primo test confrontabile dopo l'approvazione (stesso colpo, direzione, zone e categoria) controlla l'obiettivo da solo. Raggiunto → si propone il passo successivo; non raggiunto → si resta allo stesso passo; precisione scesa oltre il margine → si torna indietro di un passo.</Term>
+            <Term name="Libreria esercizi">Gli esercizi aggiunti dai maestri vengono proposti prima di quelli di base. Ogni esercizio lavora su una priorità (continuità, reazione dopo l'errore, tenuta, volume, difficoltà) o su un tipo di errore.</Term>
+            <p className="text-xs text-gray-500">I piani di ogni giocatore sono nella sua scheda, riquadro <em>Allenamento</em>.</p>
+          </div>
           <div className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 space-y-2">
             <p className="font-bold text-ink">Dove finiscono gli errori</p>
             <p>A fine serie, sotto il punteggio, si può dire dove sono finite le palle mancate: tocca un tipo di errore per aggiungerne uno, il "−" per toglierlo. È facoltativo: le palle non assegnate restano "non indicate" e la serie vale come sempre.</p>

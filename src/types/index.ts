@@ -366,3 +366,83 @@ export interface WizardState {
   /** Conditions of the whole test (all players) */
   conditions?: TestConditions;
 }
+
+// ─── Adaptive training (phase 4) ─────────────────────────────────────────────
+
+export type FeedPace = 'lento' | 'medio' | 'veloce';
+export type Movement = 'fermo' | 'laterale' | 'avanti_indietro';
+export type Pressure = 'nessuna' | 'punteggio' | 'eliminazione';
+/** Target size compared with the category zones */
+export type TargetSize = 'ampio' | 'categoria' | 'ridotto' | 'superiore';
+export type Depth = 'standard' | 'profonda' | 'corta';
+
+/** Variables a coach can change on every drill or plan */
+export interface DrillVariables {
+  shotsPerSeries: number;
+  series: number;
+  target: TargetSize;
+  depth: Depth;
+  feedPace: FeedPace;
+  movement: Movement;
+  recoverySec: number;
+  pressure: Pressure;
+  /** Minimum balls in the target per series (precision floor) */
+  minPerSeries: number;
+}
+
+/** What a drill works on: a training priority or an error type */
+export type DrillFocus = 'continuita' | 'recupero' | 'tenuta' | 'precisione' | 'difficolta' | ErrorType;
+
+export interface Drill {
+  id: string;
+  name: string;
+  /** Module it fits; 'tutti' = any stroke */
+  module: TestType | 'tutti';
+  focus: DrillFocus;
+  setup: string;
+  variables: DrillVariables;
+  /** Built-in drills are part of the app and cannot be edited */
+  builtin?: boolean;
+  createdBy?: string;
+  createdAt?: string;
+}
+
+export type PlanStatus = 'proposta' | 'approvata' | 'rifiutata';
+
+export interface PlanGoal {
+  /** % precision at the next comparable test */
+  precision: number;
+  negativesMax?: number;
+  stabilityMin?: number;
+  /** Max errors of a type per series (when the plan works on an error) */
+  errorType?: ErrorType;
+  errorPerSeriesMax?: number;
+}
+
+export interface TrainingPlan {
+  id: string;
+  playerId: string;
+  playerName: string;
+  /** Test the plan comes from */
+  sessionId: string;
+  sessionDate: string;
+  module: TestType;
+  moduleLabel: string;
+  comparableKey: string;
+  /** Progression step 1–4: stabilise, consolidate, pressure, difficulty */
+  level: 1 | 2 | 3 | 4;
+  reason: string;
+  drillId: string;
+  drillName: string;
+  setup: string;
+  variables: DrillVariables;
+  goal: PlanGoal;
+  status: PlanStatus;
+  coachNote?: string;
+  createdAt: string;
+  createdBy?: string;
+  decidedAt?: string;
+  decidedBy?: string;
+  /** Plan this one continues (previous step) */
+  previousPlanId?: string;
+}
