@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Cell, ReferenceLine, ReferenceArea, Tooltip,
 } from 'recharts';
@@ -186,6 +187,7 @@ const Caveats: React.FC<{ ind: ModuleIndicators }> = ({ ind }) => (
 
 export const GtAnalysisPanel: React.FC<{ session: TestSession; settings: AppSettings }> = ({ session, settings }) => {
   const { sessions } = useAppData();
+  const navigate = useNavigate();
   const list = useMemo(() => sessionIndicators(session, settings), [session, settings]);
   const [pick, setPick] = useState(0);
   const ind = list[Math.min(pick, list.length - 1)];
@@ -228,6 +230,12 @@ export const GtAnalysisPanel: React.FC<{ session: TestSession; settings: AppSett
           {sequenceFacts(ind).map(t => <li key={t} className="pl-3 relative before:content-[''] before:absolute before:left-0 before:top-[0.55em] before:w-1.5 before:h-1.5 before:rounded-full before:bg-brand-500">{t}</li>)}
         </ul>
       </div>
+
+      <button type="button" onClick={() => navigate(`/results/${session.id}/coach`)}
+        className="w-full rounded-2xl bg-brand-600 hover:bg-brand-700 text-white px-4 py-3.5 text-left">
+        <span className="block font-bold">Report del maestro</span>
+        <span className="block text-xs text-white/80">Punti di forza, criticità, priorità, esercizi e obiettivi · vista maestro e giocatore</span>
+      </button>
 
       <Warnings ind={ind} />
       <Caveats ind={ind} />

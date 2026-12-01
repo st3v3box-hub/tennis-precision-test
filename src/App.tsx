@@ -22,6 +22,7 @@ import { KillerTestPage } from './pages/KillerTestPage';
 import { KillerResultsPage } from './pages/KillerResultsPage';
 import { PlayerReportPage } from './pages/PlayerReportPage';
 import { TestReportPage } from './pages/TestReportPage';
+import { CoachReportPage } from './pages/CoachReportPage';
 import { MatchHomePage } from './pages/MatchHomePage';
 import { MatchPlayPage } from './pages/MatchPlayPage';
 import { MatchResultsPage } from './pages/MatchResultsPage';
@@ -57,6 +58,7 @@ const AppRoutes: React.FC<Props> = ({ role, onLogout }) => {
       <Route path="/players/:id/report" element={<PlayerReportPage />} />
       <Route path="/results/:id" element={<SessionResultsPage />} />
       <Route path="/results/:id/report" element={<TestReportPage />} />
+      <Route path="/results/:id/coach" element={<CoachReportPage />} />
       <Route path="/multi-results" element={<MultiResultsPage />} />
       <Route path="/killer" element={<KillerHomePage />} />
       <Route path="/match" element={<MatchHomePage />} />

@@ -461,6 +461,14 @@ export const InstructionsPage: React.FC = () => {
             <p>Il grafico <em>Andamento del test</em> mostra ogni serie, la media delle ultime 5, il tratto migliore e quello più basso. I dati dicono quando la precisione cambia, non il perché: le cause le valuta il maestro.</p>
             <p className="text-xs text-gray-500">Con meno di 10 serie gli indicatori sono segnati come indicativi. Su un test da 200 palle il margine è di circa ± 7 punti: differenze più piccole tra due test sono nel rumore.</p>
           </div>
+          <div className="rounded-xl border border-brand-200 bg-brand-50/40 p-3 space-y-2">
+            <p className="font-bold text-ink">Report del maestro</p>
+            <p>Dai risultati, il pulsante <em>Report del maestro</em> scrive l'analisi del test con regole fisse, uguali per tutti: nessuna intelligenza artificiale esterna, nessun dato inviato fuori.</p>
+            <Term name="Vista maestro">Quattro livelli sempre separati, ognuno col suo colore: <strong>dati misurati</strong> (punti di forza e criticità), <strong>interpretazione statistica</strong> (margini, confronto con il test precedente e con il gruppo), <strong>ipotesi da verificare</strong> (possibili cause, non misurate) e <strong>raccomandazioni</strong> (priorità, esercizi, obiettivi per il prossimo test).</Term>
+            <Term name="Vista giocatore">Solo quello che serve al giocatore o alla famiglia: cosa ha fatto bene, su cosa lavorare, il prossimo passo e gli obiettivi. Niente ipotesi e niente statistica.</Term>
+            <Term name="Priorità">Prima la continuità, poi la difficoltà: se il rendimento è irregolare (gap di 20 punti o più, 3 serie negative di fila, costanza sotto 40) la priorità è stabilizzare; se è regolare ma sotto l'obiettivo servono ripetizioni; se è regolare e all'obiettivo si alza la difficoltà.</Term>
+            <p className="text-xs text-gray-500">L'obiettivo di precisione della categoria è la media dell'obiettivo × 10 (2ª categoria: 8/10 = 80%). Il confronto con il gruppo compare solo con almeno 5 giocatori della stessa categoria con lo stesso test. Il report non dà giudizi sulla tecnica: l'app non la misura.</p>
+          </div>
           <div className="rounded-xl border border-gray-200 p-3 space-y-1.5">
             <p className="font-bold text-ink">PDF e file</p>
             <ul className="list-disc pl-5 space-y-1">
