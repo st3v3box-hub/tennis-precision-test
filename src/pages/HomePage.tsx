@@ -3,6 +3,7 @@ import { CATEGORY_TARGETS } from '../lib/protocol';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
+import { ModuleTags } from '../components/ui/ModuleTags';
 import { HistoryList } from '../components/history/HistoryList';
 import { ClubFilter, useClubFilter } from '../components/ui/ClubFilter';
 import { useAppData } from '../contexts/AppDataContext';
@@ -50,7 +51,7 @@ export const HomePage: React.FC<Props> = ({ role, onLogout }) => {
     );
   }
 
-  const recentSessions = [...sessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+  const recentSessions = [...sessions].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt)).slice(0, 3);
 
   return (
     <div className="min-h-screen bg-paper">
@@ -157,7 +158,8 @@ export const HomePage: React.FC<Props> = ({ role, onLogout }) => {
                       {CATEGORY_TARGETS[s.category].label}
                     </span>
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">Coach: {s.coach}</p>
+                  <ModuleTags session={s} className="mt-2" />
+                  <p className="text-xs text-gray-500 mt-1.5">Coach: {s.coach}</p>
                 </button>
               ))}
             </div>

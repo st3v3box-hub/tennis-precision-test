@@ -18,6 +18,7 @@ import { GroupComparisonCard } from '../components/player/GroupComparisonCard';
 import { KillerSummaryCard } from '../components/player/KillerSummaryCard';
 import { MatchSummaryCard } from '../components/player/MatchSummaryCard';
 import { ProgressionCard } from '../components/intelligence/ProgressionCard';
+import { ModuleTags } from '../components/ui/ModuleTags';
 
 function calcAge(dob: string, ref = new Date()): number | null {
   const d = new Date(dob);
@@ -302,6 +303,7 @@ export const PlayerDetailPage: React.FC = () => {
                       Bozza
                     </span>
                   </div>
+                  <ModuleTags session={session} className="mt-2" />
                   {session.note && (
                     <p className="text-xs text-gray-400 mt-1 truncate">{session.note}</p>
                   )}
@@ -342,15 +344,12 @@ export const PlayerDetailPage: React.FC = () => {
                     <div>
                       <span className="font-semibold text-gray-800 text-sm">{session.date}</span>
                       {session.zones && !session.zones.standard && (
-                        <span className="ml-1.5 text-[10px] font-semibold text-ball-ink bg-ball rounded-full px-1.5 py-0.5 align-middle">zone pers.</span>
+                        <span className="ml-1.5 inline-block whitespace-nowrap text-[10px] font-semibold text-ball-ink bg-ball rounded-full px-1.5 py-0.5 align-middle">zone pers.</span>
                       )}
                       {!sessionPassed(session.series) && (
-                        <span className="ml-1.5 text-[10px] font-semibold text-amber-800 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">
+                        <span className="ml-1.5 inline-block whitespace-nowrap text-[10px] font-semibold text-amber-800 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">
                           {sessionInterrupted(session.series) ? 'interrotto' : 'non superato'}
                         </span>
-                      )}
-                      {sessionPartial(session.series) && (
-                        <span className="ml-1.5 text-[10px] font-semibold text-gray-700 bg-gray-100 rounded-full px-1.5 py-0.5 align-middle">parziale</span>
                       )}
                       <span className="ml-2 text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
                         {CATEGORY_LABEL[session.category] ?? session.category}
@@ -361,6 +360,7 @@ export const PlayerDetailPage: React.FC = () => {
                       <div className="text-xs text-gray-500">{result.percentOfIdeal.toFixed(1)}%</div>
                     </div>
                   </div>
+                  <ModuleTags session={session} className="mt-2" />
                   {session.note && (
                     <p className="text-xs text-gray-400 mt-1 truncate">{session.note}</p>
                   )}
