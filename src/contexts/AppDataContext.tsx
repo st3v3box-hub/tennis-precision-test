@@ -2,7 +2,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import {
   collection, doc, setDoc, getDocsFromServer, getDocFromServer, onSnapshot, writeBatch,
 } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db, auth } from '../lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 import type { PlayerProfile, TestSession, AppSettings, KillerSession, MatchSession, TrainingPlan, Drill } from '../types';
 import { loadState, DEFAULT_SETTINGS, normalizeSettings } from '../lib/storage';
 import { mergedProfile, profileName } from '../lib/playerMatch';
@@ -107,9 +108,25 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, []);
 
+  // ── Who is signed in: the listeners restart when it changes, because the database
+  // rules serve data only to confirmed users (an anonymous session gets nothing).
+  const [authKey, setAuthKey] = useState<string>('pending');
+  useEffect(() => onAuthStateChanged(auth, u => {
+    const key = !u ? 'none' : u.isAnonymous ? 'anon' : u.uid;
+    setAuthKey(prev => {
+      if (prev !== key && (key === 'anon' || key === 'none') && prev !== 'pending') {
+        // Signed out: nothing of the previous user stays in memory
+        setPlayers([]); setSessions([]); setKillerSessions([]); setMatchSessions([]); setPlans([]); setDrills([]);
+      }
+      return key;
+    });
+  }), []);
+
   // ── Live data (served from the device cache first, then kept in sync) ──────
   useEffect(() => {
+    if (authKey === 'pending') return;
     mounted.current = true;
+    if (authKey !== 'anon' && authKey !== 'none') setLoading(true);
     const ready = { players: false, sessions: false, killer: false, match: false, meta: false, plans: false, drills: false };
     const markReady = (k: keyof typeof ready) => {
       ready[k] = true;
@@ -171,7 +188,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       window.clearTimeout(timeout);
       unsubs.forEach(u => u());
     };
-  }, []);
+  }, [authKey]);
 
   // ── One-time migration from the old localStorage version ───────────────────
   // Runs only when the SERVER confirms the cloud was never initialised (no meta doc

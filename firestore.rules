@@ -25,9 +25,9 @@ service cloud.firestore {
     // Roles: each user may create only their own, unconfirmed; the admin confirms and removes
     match /roles/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if signedIn() && request.auth.uid == uid
+      allow create: if isAdmin() || (signedIn() && request.auth.uid == uid
         && request.resource.data.confirmed == false
-        && request.resource.data.role in ['coach', 'viewer'];
+        && request.resource.data.role in ['coach', 'viewer']);
       allow update, delete: if isAdmin();
     }
 
